@@ -1,0 +1,21 @@
+# OS clutter
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# DST modder runtime artifacts (TexTool / Spriter scratch files)
+*.scml.bak
+*.tex.bak
+*.xml.bak
+modinfo.lua.bak
+
+# Claude Code session state (per-project transcripts live in ~/.claude/projects)
+.claude/sessions/
+.claude/cache/
