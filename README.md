@@ -109,6 +109,22 @@ The game caches `.tex` files at mod load time. After rebuilding assets, **disabl
 
 When the leaf or cup is on the ground (not in inventory), they still fall back to vanilla builds (`petals` for `ttea_leaf`, `plate_food` for `ttea`) until `anim/ttea_leaf.zip` and `anim/ttea.zip` are exported from Spriter. That's purely cosmetic &mdash; gameplay works either way.
 
+## Configuration
+
+TTeaMod exposes seven tunable knobs via the in-game *Mods &rarr; Server Mods &rarr; Configure Mod* menu. Defaults match the values in this README; tweak them per world without editing source.
+
+| Option | Choices | Default | What it controls |
+|---|---|---|---|
+| **Spider leaf drop** | Off, Rare 5%, **10%**, Common 20%, Very 30% | 10% | Chance for a regular spider to drop a tea leaf on death. |
+| **Grass gekko leaf drop** | Off, 25%, **50%**, 75%, Always | 50% | Chance for a grass gekko to drop 1 to 3 tea leaves on death. |
+| **Tumbleweed bonus drop** | Off, 15%, **33%**, 50% | 33% | Chance for a picked tumbleweed to drop 2 to 3 bonus tea leaves on top of vanilla loot. |
+| **Tea stack size** | 1 (vanilla), 10, **20**, 40 | 20 | How many cups of tea fit in one inventory slot. `1` restores vanilla DST cooked-food behaviour. |
+| **WX-78 Tea Circuit** | **Yes**, No | Yes | Master toggle for the WX-78-only Tea Circuit module, its Science Machine recipe, and the brewing stategraph state. When disabled, the chip is unobtainable in normal play. |
+| **WX brew interval** | Fast 15s, **30s**, Slow 60s, Very Slow 120s | 30s | How often an installed Tea Circuit attempts to brew a cup. |
+| **Tea perish time** | 3 days, **6 days**, 10 days, Never | 6 days | How long a finished cup of tea lasts before it spoils into `spoiled_food`. |
+
+Changes apply at world load. To re-tune mid-world, save and quit, adjust the option, then resume.
+
 ## Project layout
 
 ```
