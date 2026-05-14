@@ -806,3 +806,8 @@ AddRecipe2(
         image = "wx78module_ttea.tex",
     }
 )
+
+-- ============================================================================
+-- Scrapbook entries — injects all mod prefabs into the in-game journal.
+-- ============================================================================
+modimport("scripts/scrapbook_data.lua")
