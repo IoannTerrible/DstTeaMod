@@ -1,5 +1,6 @@
--- Registers all 20 tea variants in one go. The registry is populated by
--- modmain.lua and exposed via GLOBAL.TTeaMod.TEA_VARIANTS.
+-- Registers every tea variant in one go. The registry is populated by
+-- modmain.lua via the public RegisterTeaVariant() API and exposed via
+-- GLOBAL.TTeaMod.TEA_VARIANTS.
 --
 -- Each variant reuses anim/ttea.zip for its world build (same teapot+cup
 -- silhouette) and its own placeholder inventory atlas. To give each variant
