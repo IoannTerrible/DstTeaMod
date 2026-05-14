@@ -1,9 +1,11 @@
 local assets = {
-    -- Vanilla fallback build until anim/ttea_leaf.zip exists (Spriter export).
-    -- Asset("ANIM",  "anim/ttea_leaf.zip"),
-    -- Inventory icon placeholders — uncomment after TexTool conversion:
-    -- Asset("ATLAS", "images/inventoryimages/ttea_leaf.xml"),
-    -- Asset("IMAGE", "images/inventoryimages/ttea_leaf.tex"),
+    -- World-model build: our own single-frame Spriter build with the tealeaf.png art.
+    -- Compiled from exported/ttea_leaf/ttea_leaf.scml by autocompiler -> anim/ttea_leaf.zip.
+    Asset("ANIM", "anim/ttea_leaf.zip"),
+
+    -- Inventory icon (built from tealeaf.png by tools/build_assets.py).
+    Asset("ATLAS", "images/inventoryimages/ttea_leaf.xml"),
+    Asset("IMAGE", "images/inventoryimages/ttea_leaf.tex"),
 }
 
 local prefabs = { "spoiled_food" }
@@ -17,9 +19,9 @@ local function fn()
 
     MakeInventoryPhysics(inst)
 
-    -- Cosmetic fallback to a vanilla build. Replace once anim/ttea_leaf.zip ships.
-    inst.AnimState:SetBank("petals")
-    inst.AnimState:SetBuild("petals")
+    -- Our own build/bank, single-frame "idle" animation pointing at the leaf art.
+    inst.AnimState:SetBank("ttea_leaf")
+    inst.AnimState:SetBuild("ttea_leaf")
     inst.AnimState:PlayAnimation("idle")
 
     inst:AddTag("ttea_leaf")
@@ -38,6 +40,9 @@ local function fn()
     inst.components.stackable.maxsize = TUNING.TTEA_LEAF_STACK
 
     inst:AddComponent("inventoryitem")
+    -- Bind the GUI to our atlas (otherwise DST falls back to the vanilla master atlas
+    -- `images/inventoryimages4.xml` and logs `Could not find region 'ttea_leaf.tex'`).
+    inst.components.inventoryitem.atlasname = "images/inventoryimages/ttea_leaf.xml"
 
     inst:AddComponent("edible")
     inst.components.edible.foodtype     = FOODTYPE.VEGGIE

@@ -74,19 +74,40 @@ To brew tea in survival, drop `1× ttea_leaf + 3× ice` (or `+ 3× twigs`) into 
 
 ## Asset pipeline
 
-`.tex` + `.xml` atlases cannot be authored by a text editor. They must be exported from Klei's TexTool (or `ktools`). This release ships **PNG placeholders only**, so:
+`.tex` + `.xml` atlases cannot be authored by a text editor &mdash; DST's GUI rejects raw PNG. The repo source-of-truth is two high-resolution PNGs at the root:
 
-- The Workshop preview icon falls back to Klei's default mod icon (the `icon.png` at the repo root is the source — you must convert it to `modicon.tex` + `modicon.xml` before uncommenting the corresponding lines in `modinfo.lua`).
-- Inventory icons render as missing-texture squares in the HUD.
-- World items use vanilla fallback builds (`petals` for `ttea_leaf`, `plate_food` for `ttea`) until `anim/ttea_leaf.zip` and `anim/ttea.zip` are exported from Spriter.
+| Source | Used for |
+|---|---|
+| `icon.png` | Mod tile (`modicon.tex`) and the `ttea` inventory icon |
+| `tealeaf.png` | The `ttea_leaf` inventory icon |
 
-When you generate the real assets:
+### Recommended path: Klei Mod Tools (Steam App 245850)
 
-1. Run each PNG through TexTool &rarr; emits `<name>.tex` + `<name>.xml`.
-2. Drop them into `images/inventoryimages/` (inventory icons) or the repo root (`modicon`).
-3. Uncomment the matching `Asset("ATLAS", ...)` / `Asset("IMAGE", ...)` entries in `modmain.lua`, `scripts/prefabs/ttea_leaf.lua`, and `scripts/prefabs/ttea.lua`.
+Install **Don't Starve Mod Tools** via Steam. Then one command rebuilds every asset:
 
-None of this is required for **gameplay** to work — it's purely cosmetic.
+```bash
+python tools/build_assets.py
+```
+
+It resizes the source PNGs to the dimensions Klei's autocompiler expects (64&times;64 for inventory, 256&times;256 for modicon), invokes `mod_tools/autocompiler.exe`, and moves the `modicon` outputs back to the repo root. The result is DXT5-compressed `.tex` with a full mip pyramid (~5&ndash;90 KiB per atlas).
+
+### Fallback path: pure Python (no Mod Tools needed)
+
+```bash
+python tools/png_to_tex.py icon.png    --name modicon   --out .                       --size 256
+python tools/png_to_tex.py icon.png    --name ttea      --out images/inventoryimages  --size 64
+python tools/png_to_tex.py tealeaf.png --name ttea_leaf --out images/inventoryimages  --size 64
+```
+
+Only depends on Pillow (`pip install Pillow`). Emits uncompressed BGRA KTEX (pixelformat 4) &mdash; functionally identical but ~6&times; larger than the autocompiler output. Use this if you're working from a machine without the Mod Tools install.
+
+### Reloading in DST
+
+The game caches `.tex` files at mod load time. After rebuilding assets, **disable + re-enable** TTeaMod in *Mods &rarr; Server Mods*, or restart the game outright (required for the `modicon.tex` change to show on the mod tile, since it loads before the *Mods* menu).
+
+### World models
+
+When the leaf or cup is on the ground (not in inventory), they still fall back to vanilla builds (`petals` for `ttea_leaf`, `plate_food` for `ttea`) until `anim/ttea_leaf.zip` and `anim/ttea.zip` are exported from Spriter. That's purely cosmetic &mdash; gameplay works either way.
 
 ## Project layout
 

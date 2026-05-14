@@ -23,11 +23,13 @@ This is not a .NET project — there is no `.csproj`, no `dotnet build`, no NuGe
 
 | Tool | Path |
 |---|---|
-| DST install (Steam) | `C:\Program Files (x86)\Steam\steamapps\common\Don't Starve Together` |
-| DST dedicated server | `<DST>\bin64\dontstarve_dedicated_server_nullrenderer.exe` |
-| DST mod directory | `<DST>\mods\TTeaMod` (the game loads mods from here, not from this repo) |
-| TexTool (asset converter) | user-installed, varies — used to convert `.png` → `.tex` + `.xml` |
-| Spriter (animations) | optional — used to author `anim/*.zip` builds |
+| DST install (Steam) | `D:\SteamLibrary\steamapps\common\Don't Starve Together` (override with `$env:DST_PATH`) |
+| DST dedicated server | `<DST>\bin64\dontstarve_dedicated_server_nullrenderer_x64.exe` (the non-`_x64` binary was deprecated in mid-2024) |
+| DST mod directory | `<DST>\mods\TTeaMod` (the game loads mods from here, junctioned to this repo) |
+| Don't Starve Mod Tools | `D:\SteamLibrary\steamapps\common\Don't Starve Mod Tools\mod_tools\` (Steam App 245850) — provides `autocompiler.exe` and Spriter |
+| Klei `png.exe` | `<ModTools>\png.exe` — invoked by autocompiler for PNG → KTEX conversion |
+| Klei `scml.exe` | `<ModTools>\scml.exe` — Spriter SCML → ZIP build compiler |
+| Python (for in-repo build scripts) | `D:\EternalQuest\Pypon\python.exe` (3.13.7, with Pillow) |
 
 To exercise the mod locally without publishing it to the Workshop, **symlink** the repo directory into the DST mods folder rather than copying:
 
@@ -100,14 +102,40 @@ There is no `VERSION` file or `.csproj`. The single source is `version = "1.0.0"
 
 ### Asset pipeline
 
-`.tex` + `.xml` atlases cannot be authored by a text editor — they need TexTool or Klei's `ktools`. Workflow:
+`.tex` + `.xml` atlases cannot be authored by a text editor — DST's GUI rejects raw PNG. Two scripts in `tools/` cover this:
 
-1. Author the PNG (256×256 for `modicon`, 64×64 for inventory images).
-2. Open TexTool → load the PNG → export → emits `<name>.tex` and `<name>.xml` next to the PNG.
-3. Drop them into `images/inventoryimages/` (for inventory) or repo root (for `modicon`).
-4. Uncomment the matching `Asset("ATLAS", …)` / `Asset("IMAGE", …)` entries in `modmain.lua` and the prefab files.
+**Primary: `tools/build_assets.py`** — full Klei pipeline.
 
-Until that conversion happens, the prefab world models fall back to a vanilla build (`petals` for the leaf, `plate_food` for the cup) and inventory icons show as missing-texture squares. This is a cosmetic-only issue — gameplay works.
+Prerequisite: **Don't Starve Mod Tools** installed via Steam (App ID `245850`). The script auto-detects `mod_tools/autocompiler.exe` under the common Steam library roots (`C:\Program Files (x86)\Steam\…`, `D:\SteamLibrary\…`, etc.).
+
+```powershell
+python tools\build_assets.py
+```
+
+What it does, in order:
+
+1. Resizes `icon.png` (root) and `tealeaf.png` (root) into the layout autocompiler expects:
+   - `icon.png    → images/inventoryimages/ttea.png      (64×64)`
+   - `tealeaf.png → images/inventoryimages/ttea_leaf.png (64×64)`
+   - `icon.png    → images/modicon/modicon.png           (256×256)`
+2. Runs `autocompiler.exe` (it walks `images/` and `bigportraits/` per `mod_tools/png.txt`). Output: `.tex` (DXT5 + full mip pyramid) and `.xml` (single-element atlas) next to each source PNG.
+3. Moves the modicon outputs from the staging dir `images/modicon/` back to repo root (`modicon.tex`, `modicon.xml`) and removes the staging dir.
+
+**Fallback: `tools/png_to_tex.py`** — pure Python, no Mod Tools.
+
+Use this when Mod Tools isn't installed (e.g. on a CI runner). Only needs Pillow. Produces uncompressed BGRA KTEX (pixelformat 4) — ~6× larger than DXT5 but pixel-identical at runtime.
+
+```powershell
+python tools\png_to_tex.py icon.png    --name modicon   --out .                       --size 256
+python tools\png_to_tex.py icon.png    --name ttea      --out images\inventoryimages  --size 64
+python tools\png_to_tex.py tealeaf.png --name ttea_leaf --out images\inventoryimages  --size 64
+```
+
+**Reloading in DST.** Textures are cached at mod-load time. After rebuilding assets:
+- For inventory icons: disable+enable TTeaMod in *Mods → Server Mods*, *Apply*.
+- For `modicon.tex`: full game restart (the mod tile is rendered before the *Mods* menu is shown).
+
+Prefab world models (when an item sits on the ground) still fall back to vanilla builds (`petals` for the leaf, `plate_food` for the cup) until `anim/ttea_leaf.zip` and `anim/ttea.zip` are exported from Spriter. That's cosmetic-only — gameplay works regardless.
 
 ## Subagent Pipeline
 
@@ -116,7 +144,42 @@ The global four-stage pipeline (`planner` → `worker` → `architect` → `test
 - **planner** — still useful: read the relevant Klei prefab as a reference (e.g. `scripts/prefabs/petals.lua` for veggie-like items, `scripts/prefabs/pierogi.lua` for the warming-food pattern).
 - **worker** — edits Lua directly. No TDD framework in DST modding; "tests" mean "load the mod and assert no Lua errors". For small balance tweaks (a number in `TUNING`), skip TDD entirely.
 - **architect** — checks: `GLOBAL.` prefix used correctly, master-sim guards (`if not TheWorld.ismastersim then return inst end`) present, no global pollution from `modmain.lua`, version bumped in `modinfo.lua`.
-- **tester** — `.claude/agents/tester.md`, model `claude-opus-4-7`. Launches `dontstarve_dedicated_server_nullrenderer.exe`, greps the server log for Lua errors, reports only failures.
+- **tester** — `.claude/agents/tester.md`, model `claude-opus-4-7`. Launches `dontstarve_dedicated_server_nullrenderer_x64.exe`, greps the server log for Lua errors, reports only failures.
+- **localizer** — `~/.claude/agents/localizer.md` (system-level, universal). Reads this project's CLAUDE.md on the Discovery step, then translates against the *Localization architecture* section below. Invoke when adding a new locale, when an existing translation reads grammatically wrong, or when the English source changes.
+
+## Localization architecture
+
+Two-layer string system. Both layers honour `GLOBAL.LanguageTranslator.defaultlang` at modmain load time and apply the matching `STRINGS_<XX>` set; English is the default fallback.
+
+### Layer 1 — Inline tables in `modmain.lua`
+
+`STRINGS_EN` and `STRINGS_RU` blocks near the top of `modmain.lua`. Cover:
+
+- `NAMES.<PREFAB_UPPER>` for the 5 fixed prefabs: `TTEA_LEAF`, `TTEA`, `TTEA_SEED`, `TTEA_PLANT`, `WX78MODULE_TTEA`.
+- `RECIPE_DESC.TTEA` (basic tea crockpot recipe card).
+- `DESCRIBE.<PREFAB_UPPER>` per-character quotes for the same 5 fixed prefabs (full 18-character + GENERIC roster for `TTEA_LEAF` and `TTEA`; single GENERIC line for the seed / plant / module).
+- Variant `NAMES.<VARIANT_UPPER>` for all 20 variants — synthesised from the `TEA_VARIANTS` registry in the same file via a `for prefab_name, def in pairs(TEA_VARIANTS) do ... end` loop at modmain init time.
+
+Adding a new locale here means adding a `local STRINGS_<XX> = { NAMES = {...}, RECIPE_DESC = {...}, DESCRIBE = {...} }` block and a corresponding `if GetCurrentLocale() == "<xx>" then ApplyStrings(STRINGS_<XX>) end` line.
+
+### Layer 2 — Auto-generated variant quotes
+
+`tools/generate_character_quotes.py` is the source of truth for per-character DESCRIBE lines on the 20 tea variants. It defines:
+
+- `VARIANTS = [(prefab, filler_id, filler_en, filler_ru, …)]` — 20 rows. Add a new column for each new locale's native filler name (e.g. `filler_de` for German).
+- `TEMPLATES_EN`, `TEMPLATES_RU`, … — one dict per language, 19 keys each (`GENERIC` + 18 character codes). Each value is a string with `{filler}`, `{Filler_cap}`, `{FILLER_UPPER}` placeholders.
+
+Run `python tools\generate_character_quotes.py` after editing — it emits `scripts/variant_quotes_<xx>.lua` files. **Never hand-edit those `.lua` files** — they're regenerated.
+
+`modmain.lua → load_variant_quotes()` does `require("variant_quotes_<xx>")` per language and merges into the matching `STRINGS_<XX>.DESCRIBE`. `pcall` is shimmed at the top of that block via `local pcall = GLOBAL.pcall` because Klei's mod env doesn't expose `pcall` directly.
+
+### Russian-specific notes
+
+Filler names in `VARIANTS` are stored in **nominative case** (`мясо`, `рыба`, `мёд`). All `TEMPLATES_RU` patterns are written to work with nominative — constructions like *"Чай. {Filler_cap}. Огня не хватает."* avoid the `{filler}` slot landing in a position that needs declension. If a future translator wants more natural Russian phrases, the right move is to add columns for instrumental/genitive forms (`filler_ru_inst`, `filler_ru_gen`) and a new placeholder set in `fill_template()`.
+
+### "No `—` em-dashes" rule
+
+Applies to `modinfo.lua → description`, `README.md`, `CHANGELOG.md`, and any markdown the user reads as authored. Lua strings shown in the in-game UI (`STRINGS.NAMES.*`, `STRINGS.CHARACTERS.*.DESCRIBE.*`) may use em-dashes freely — there they are not a tell of AI generation.
 
 ## Issue Tracking with Beads
 

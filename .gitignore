@@ -16,6 +16,15 @@ desktop.ini
 *.xml.bak
 modinfo.lua.bak
 
+# Local image-processing backups (kept on disk, never committed)
+icon.backup.png
+icon.verify.png
+*.original.png
+
+# Windows OS folder customisation
+.icon/
+desktop.ini
+
 # Claude Code session state (per-project transcripts live in ~/.claude/projects)
 .claude/sessions/
 .claude/cache/

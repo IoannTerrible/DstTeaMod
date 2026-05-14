@@ -1,7 +1,11 @@
 local assets = {
-    -- Asset("ANIM",  "anim/ttea.zip"),
-    -- Asset("ATLAS", "images/inventoryimages/ttea.xml"),
-    -- Asset("IMAGE", "images/inventoryimages/ttea.tex"),
+    -- World-model build: our own single-frame Spriter build with the icon.png art.
+    -- Compiled from exported/ttea/ttea.scml by autocompiler -> anim/ttea.zip.
+    Asset("ANIM", "anim/ttea.zip"),
+
+    -- Inventory icon (built from icon.png by tools/build_assets.py — same art as the modicon).
+    Asset("ATLAS", "images/inventoryimages/ttea.xml"),
+    Asset("IMAGE", "images/inventoryimages/ttea.tex"),
 }
 
 local prefabs = { "spoiled_food" }
@@ -15,9 +19,9 @@ local function fn()
 
     MakeInventoryPhysics(inst)
 
-    -- Vanilla fallback build for the cup. Replace once anim/ttea.zip ships.
-    inst.AnimState:SetBank("plate_food")
-    inst.AnimState:SetBuild("plate_food")
+    -- Our own build/bank, single-frame "idle" animation pointing at the teapot art.
+    inst.AnimState:SetBank("ttea")
+    inst.AnimState:SetBuild("ttea")
     inst.AnimState:PlayAnimation("idle")
 
     inst:AddTag("preparedfood")
@@ -32,6 +36,12 @@ local function fn()
 
     inst:AddComponent("inspectable")
     inst:AddComponent("inventoryitem")
+    -- Bind the GUI to our atlas (otherwise DST falls back to the vanilla master atlas).
+    inst.components.inventoryitem.atlasname = "images/inventoryimages/ttea.xml"
+
+    -- Cooked dishes don't stack in vanilla DST. We override that — tea stacks up to 20.
+    inst:AddComponent("stackable")
+    inst.components.stackable.maxsize = TUNING.TEA_STACK
 
     inst:AddComponent("edible")
     inst.components.edible.foodtype             = FOODTYPE.GOODIES
