@@ -5,6 +5,18 @@ Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **Mod options panel** with seven user-tunable knobs in `modinfo.lua → configuration_options`, surfaced in DST's *Mods &rarr; Server Mods &rarr; Configure Mod* menu. Each option's default matches the previous hard-coded `TUNING.*` value so existing worlds behave identically until the user opts in.
+  - **`leaf_drop_spider`** — spider leaf drop chance: Off / Rare 5% / **10%** / Common 20% / Very 30%.
+  - **`leaf_drop_gekko`** — grass gekko drop chance: Off / 25% / **50%** / 75% / Always.
+  - **`leaf_drop_tumbleweed`** — tumbleweed bonus drop chance: Off / 15% / **33%** / 50%.
+  - **`tea_stack_size`** — finished tea stack: 1 (vanilla cooked) / 10 / **20** / 40.
+  - **`wx78_module_enabled`** — master toggle for the WX-78 Tea Circuit (module def + brew stategraph + Science Machine recipe). When set to *No*, none of the WX-78 hooks register, the chip never appears in the crafting menu, and the brew state is not added to the WX-78 stategraph; the prefab itself still loads, but is unreachable in normal play.
+  - **`wx78_brew_interval`** — periodic brew interval for the installed Tea Circuit: Fast 15s / **30s** / Slow 60s / Very Slow 120s.
+  - **`tea_perish_days`** — perish time for finished tea, in in-game days: 3 / **6** / 10 / Never (`-1` sentinel mapped to `9999 * TOTAL_DAY_TIME` so the perishable component never reaches zero).
+- **`GetConfig(name, fallback)`** helper at the top of `modmain.lua` wrapping `GLOBAL.GetModConfigData` with a default-on-nil fallback. Used to populate every option-driven `TUNING.*` constant without duplicating the nil check at each call site.
+
 ## [1.4.0] — 2026-05-14
 
 First post-scaffold release. Consolidates everything done since `v1.0.0` (the initial scaffold commit) into one git revision. No new functional change vs `1.3.1`; the bump is just so the commit-message version matches a tagged-release version cleanly.

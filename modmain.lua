@@ -4,6 +4,32 @@ local STRINGS = GLOBAL.STRINGS
 local FOODTYPE = GLOBAL.FOODTYPE
 
 -- ============================================================================
+-- Mod options (Mods menu -> Configure)
+--
+-- GetConfig(name, fallback) reads a value set by the user in the Mods menu.
+-- Falls back to the supplied default when the key is missing (e.g. when the
+-- mod is loaded out-of-band on a dedicated server without modoverrides yet).
+-- ============================================================================
+
+local function GetConfig(name, fallback)
+    local v = GLOBAL.GetModConfigData(name)
+    if v == nil then return fallback end
+    return v
+end
+
+local CFG_TEA_PERISH_DAYS    = GetConfig("tea_perish_days",    6)
+local CFG_WX78_MODULE_ENABLED = GetConfig("wx78_module_enabled", true)
+
+-- "Never" maps to a sentinel of -1 in the options list; translate to a very
+-- large in-game time so DST's perishable component never reaches zero.
+local TEA_PERISH_TIME_VALUE
+if CFG_TEA_PERISH_DAYS == -1 then
+    TEA_PERISH_TIME_VALUE = 9999 * TUNING.TOTAL_DAY_TIME
+else
+    TEA_PERISH_TIME_VALUE = CFG_TEA_PERISH_DAYS * TUNING.TOTAL_DAY_TIME
+end
+
+-- ============================================================================
 -- TUNING
 -- ============================================================================
 
@@ -13,11 +39,11 @@ TUNING.TTEA_LEAF_SANITY       = 5
 TUNING.TTEA_LEAF_PERISH_TIME  = 2 * TUNING.TOTAL_DAY_TIME
 TUNING.TTEA_LEAF_STACK        = 20
 
-TUNING.TTEA_LEAF_SPIDER_CHANCE     = 0.10
-TUNING.TTEA_LEAF_GEKKO_CHANCE      = 0.50
+TUNING.TTEA_LEAF_SPIDER_CHANCE     = GetConfig("leaf_drop_spider",     0.10)
+TUNING.TTEA_LEAF_GEKKO_CHANCE      = GetConfig("leaf_drop_gekko",      0.50)
 TUNING.TTEA_LEAF_GEKKO_MIN         = 1
 TUNING.TTEA_LEAF_GEKKO_MAX         = 3
-TUNING.TTEA_LEAF_TUMBLEWEED_CHANCE = 0.33
+TUNING.TTEA_LEAF_TUMBLEWEED_CHANCE = GetConfig("leaf_drop_tumbleweed", 0.33)
 TUNING.TTEA_LEAF_TUMBLEWEED_MIN    = 2
 TUNING.TTEA_LEAF_TUMBLEWEED_MAX    = 3
 
@@ -27,8 +53,8 @@ TUNING.TEA_HUNGER             = 12
 TUNING.TEA_SANITY             = 25
 TUNING.TEA_TEMPERATURE_DELTA  = 40
 TUNING.TEA_TEMPERATURE_TIME   = 15
-TUNING.TEA_PERISH_TIME        = 6 * TUNING.TOTAL_DAY_TIME
-TUNING.TEA_STACK              = 20
+TUNING.TEA_PERISH_TIME        = TEA_PERISH_TIME_VALUE
+TUNING.TEA_STACK              = GetConfig("tea_stack_size", 20)
 
 -- Tea seed + plant
 TUNING.TTEA_SEED_FROM_BIRD_COUNT = 4
@@ -37,7 +63,7 @@ TUNING.TTEA_PLANT_LEAVES_MIN     = 2
 TUNING.TTEA_PLANT_LEAVES_MAX     = 3
 
 -- WX-78 module
-TUNING.WX78MODULE_TTEA_TICK_TIME     = 30          -- every N seconds while module installed
+TUNING.WX78MODULE_TTEA_TICK_TIME     = GetConfig("wx78_brew_interval", 30)
 TUNING.WX78MODULE_TTEA_LEAVES_NEEDED = 2
 
 -- ============================================================================
@@ -445,7 +471,17 @@ end
 
 -- ============================================================================
 -- WX-78 integration — circuit module + brewing state
+--
+-- The whole WX-78 hook (module definition + brew stategraph + craft recipe)
+-- is gated on the `wx78_module_enabled` mod option. When disabled, none of
+-- the registry calls run, the recipe never appears in the crafting menu, and
+-- the `wx_brew_ttea` state is not registered. The `wx78module_ttea` prefab
+-- file still loads (PrefabFiles is a static list) but is unreachable in
+-- normal play. Its inventory-image construction already guards on
+-- `TTeaMod.MODULE_TTEA_DEF ~= nil`, so leaving the def unset is safe.
 -- ============================================================================
+
+if CFG_WX78_MODULE_ENABLED then
 
 -- 1) Register a new module definition with Klei's circuit-slot system. The
 --    netid the registry assigns becomes the client-side identifier the
@@ -533,3 +569,5 @@ AddRecipe2(
         image = "wx78module_ttea.tex",
     }
 )
+
+end  -- if CFG_WX78_MODULE_ENABLED
