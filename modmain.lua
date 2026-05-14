@@ -12,7 +12,10 @@ local FOODTYPE = GLOBAL.FOODTYPE
 -- ============================================================================
 
 local function GetConfig(name, fallback)
-    local v = GLOBAL.GetModConfigData(name)
+    -- `GetModConfigData` (no GLOBAL prefix) is Klei's mod-env shim with
+    -- `modname` already bound. Calling `GLOBAL.GetModConfigData(name)` would
+    -- hit the lower-level form that asserts on the missing 2nd arg.
+    local v = GetModConfigData(name)
     if v == nil then return fallback end
     return v
 end
