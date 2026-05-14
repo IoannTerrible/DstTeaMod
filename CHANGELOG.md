@@ -5,6 +5,10 @@ Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **Scrapbook entries** for every TTeaMod prefab (25 total — 5 fixed plus all 20 tea variants). Items, foods, and the tea bush now show up in DST's in-game journal with proper category placement (`food` for the leaf, basic tea, and variants; `item` for the seed and circuit module; `thing` for the bush), the matching atlas-bound icon, stat fields (health / hunger / sanity / foodtype / perishable / stacksize), and `deps` cross-links to the relevant ingredients and source creatures (spider / grassgekko / tumbleweed / birds for the leaf; the leaf + filler + cookpots for each variant). New file `scripts/scrapbook_data.lua` injects directly into the `screens/redux/scrapbookdata` table — DST has no public `AddScrapbookEntry` modutil API, so the convention is to require the dataset and add keys to it. Wired into `modmain.lua` with a single `modimport("scripts/scrapbook_data.lua")` line at the bottom of the file (after the WX-78 integration block) to minimise merge surface. Variant entries are emitted from `pairs(GLOBAL.TTeaMod.TEA_VARIANTS)` so future variants automatically produce a scrapbook entry on the next load with no further code changes.
+
 ## [1.4.0] — 2026-05-14
 
 First post-scaffold release. Consolidates everything done since `v1.0.0` (the initial scaffold commit) into one git revision. No new functional change vs `1.3.1`; the bump is just so the commit-message version matches a tagged-release version cleanly.
