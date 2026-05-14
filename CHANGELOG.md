@@ -5,6 +5,10 @@ Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **Brewing FX in the cook pot** — wisps of steam now rise from `cookpot`, `portablecookpot`, and `archive_cookpot` while a tea recipe (basic `ttea` or any of the 20 variants) is brewing. Reuses Klei's vanilla `slow_steam_fx1`..`slow_steam_fx5` family (the same five anim variants the Hot Spring uses), so no new art ships in this change. Implementation hooks `AddPrefabPostInit` on each pot, wraps the `stewer` component's `onstartcooking` / `oncontinuecooking` (start the FX) and `ondonecooking` / `onharvest` / `onspoil` (stop it), and runs a `DoPeriodicTask` every 0.6s that picks one of the five wisp prefabs at random and SpawnPrefab's it at the pot's transform. The task self-cancels the moment `stewer:IsCooking()` flips false, so save/load mid-cook, hammering the pot, fire-stop, and any unhandled exit path all clean up correctly. Defensive: if Klei renames or removes the `slow_steam_fx*` family in a future patch, the whole block silently no-ops via a `GLOBAL.Prefabs[fx_name]` existence check at load time and a `pcall(SpawnPrefab, ...)` per spawn.
+
 ## [1.4.0] — 2026-05-14
 
 First post-scaffold release. Consolidates everything done since `v1.0.0` (the initial scaffold commit) into one git revision. No new functional change vs `1.3.1`; the bump is just so the commit-message version matches a tagged-release version cleanly.
