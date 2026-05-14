@@ -399,6 +399,8 @@ local function make_variant_test(filler_prefab)
         if (names[filler_prefab] or 0) ~= 2 then return false end
         return true
     end
+end
+
 -- ============================================================================
 -- Additional locale STRINGS blocks (ZH / ES / PT-BR / KO) — fixed-prefab
 -- entries only. Variant per-character quotes load from variant_quotes_<lang>.lua
