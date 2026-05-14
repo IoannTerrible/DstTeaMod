@@ -5,6 +5,25 @@ Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **Four new locales** in addition to the existing English and Russian: **Simplified Chinese (`zh` / `chs` / `zh_cn` / `zh-hans`)**, **Spanish (`es`)**, **Brazilian Portuguese (`pt_br` / `pt`)**, **Korean (`ko`)**. Each ships with the full fixed-prefab string set (`TTEA_LEAF`, `TTEA`, `TTEA_SEED`, `TTEA_PLANT`, `WX78MODULE_TTEA`) plus the 18-character + GENERIC DESCRIBE roster, and 380 auto-generated per-character variant quotes (20 variants × 19 characters). Total new strings shipped: 4 langs × 380 variant quotes + 4 langs × per-prefab name/recipe/describe = 1520 variant quotes + ~290 fixed-prefab strings.
+- **`STRINGS_ZH` / `STRINGS_ES` / `STRINGS_PT_BR` / `STRINGS_KO` blocks** in `modmain.lua` mirror the existing `STRINGS_RU` shape: NAMES + RECIPE_DESC + per-character DESCRIBE for the 5 fixed prefabs.
+- **`TEA_VARIANT_NAMES_LOC`** lookup table near `TEA_VARIANTS` holds per-locale display names for all 20 tea variants. Languages omitted from the table fall back to the English variant name.
+- **`tools/generate_character_quotes.py`** extended with `TEMPLATES_ZH` / `_ES` / `_PT_BR` / `_KO` dicts plus filler-name columns (`zh`, `es`, `pt_br`, `ko`) on every row of the `VARIANTS` table. Re-running the script regenerates `scripts/variant_quotes_<lang>.lua` for all six supported languages.
+- **`load_variant_quotes()`** refactored to use a `load_one(set, modname)` helper so adding the next locale needs one extra `load_one(...)` call rather than a copy-paste block.
+
+### Changed
+
+- **Locale dispatch in `modmain.lua`** now normalises `GLOBAL.LanguageTranslator.defaultlang` through `string.lower(...)` and accepts aliases per locale. Simplified Chinese matches `"zh"`, `"chs"`, `"zh_cn"`, `"zh-hans"`. Brazilian Portuguese matches `"pt"`, `"pt_br"`, `"pt-br"`, `"ptbr"`. Spanish matches `"es"` and `"spanish"`. Korean matches `"ko"` and `"korean"`. The existing `"ru"` branch is unchanged.
+
+### Localisation notes
+
+- **Spanish + Portuguese**: Romance gender agreement avoided by using gender-neutral constructions (`Té de X` / `Chá de X`, `X en el té` / `X no chá`) so a single template works across all 20 fillers regardless of their grammatical gender. Wendy's `Ni un té de X` and Wormwood's `X en el té! Hola, amigo!` were specifically rewritten from earlier drafts where article+filler clashed on feminine nouns.
+- **Korean**: filler stored in dictionary form. Templates avoid the `이/가`, `을/를`, `와/과` postpositions that depend on the noun's final-syllable jongseong; almost all sentences glue the filler directly to `차` (tea) which takes no particle. The fallback `(으)로` form in the per-prefab GENERIC stub handles either ending and is overridden by the rich quote files at load time.
+- **Simplified Chinese**: no inflection. Fillers snap directly against `茶`. WX-78's "ALL CAPS" voice is approximated with the bracketed `分析:` (analysis) label since `string.upper()` on Han characters is a no-op.
+- **Voice consistency across locales**: WX-78 keeps the `分析:` / `ANÁLISIS:` / `ANÁLISE:` / `분석:` analysis label, Wormwood greets every plant filler, Wortox does `嘻嘻` / `ji ji` / `히히`, Wes is silent (`...`), Walter dispenses survival tips. Brand strings like `Camellia sinensis` and `Florp!` are kept untranslated where they're proper nouns / character vocalisations.
+
 ## [1.4.0] — 2026-05-14
 
 First post-scaffold release. Consolidates everything done since `v1.0.0` (the initial scaffold commit) into one git revision. No new functional change vs `1.3.1`; the bump is just so the commit-message version matches a tagged-release version cleanly.
