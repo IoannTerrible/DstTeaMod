@@ -1,0 +1,20 @@
+<?xml version="1.0" ?>
+<spriter_data generator="BrashMonkey Spriter" generator_version="b5" scml_version="1.0">
+	<folder id="0" name="ttea_meat">
+		<file height="192" id="0" name="ttea_meat/ttea_meat-0.png" pivot_x="0.5" pivot_y="0.1" width="192"/>
+	</folder>
+	<entity id="0" name="ttea_meat">
+		<animation id="0" length="1000" name="idle">
+			<mainline>
+				<key id="0" time="0">
+					<object_ref id="0" timeline="0" key="0" z_index="0"/>
+				</key>
+			</mainline>
+			<timeline id="0" name="ttea_meat">
+				<key id="0" time="0">
+					<object folder="0" file="0"/>
+				</key>
+			</timeline>
+		</animation>
+	</entity>
+</spriter_data>

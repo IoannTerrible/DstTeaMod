@@ -187,6 +187,14 @@ local TEA_VARIANT_NAMES_LOC = {
 GLOBAL.rawset(GLOBAL, "TTeaMod", {})
 GLOBAL.TTeaMod.TEA_VARIANTS = TEA_VARIANTS
 
+-- Auto-generated lookup of variants that ship a custom world-model build
+-- (i.e. their own anim/<prefab>.zip). Variants absent from this table fall
+-- back to the basic anim/ttea.zip teapot composition for the ground model.
+-- File is rewritten by tools/import_generated_art.py on every batch import.
+local pcall = GLOBAL.pcall
+local ok_wb, world_builds = pcall(require, "world_builds")
+GLOBAL.TTeaMod.WORLD_BUILDS = (ok_wb and type(world_builds) == "table") and world_builds or {}
+
 -- ============================================================================
 -- Prefab files
 -- ============================================================================
