@@ -5,6 +5,25 @@ Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **Public registration API** — `GLOBAL.TTeaMod.RegisterTeaVariant(prefab_name, def)` exposes the same code path the built-in 25 teas now use. Other mods can drop a row into our registry and get the prefab factory pickup, both-language strings (NAMES + RECIPE_DESC + GENERIC DESCRIBE stub), atlas + image asset injection, and the `cookpot`/`portablecookpot` recipe registration at priority 101. Function is idempotent (silently no-ops on a name collision) and validates inputs. Header comment block in `modmain.lua` documents the call shape, the four side effects, and the load-order limitation: third-party mods cannot register a brand-new prefab through this API because Klei's mod loader walks `PrefabFiles` once at our modmain load, before any third-party modmain runs. The API is for tea VARIANT registration on top of our existing `ttea_variants.lua` factory; mods wanting a fundamentally different prefab follow the standard Klei pattern and call only the strings/recipe pieces they need.
+- **5 cave-exclusive tea variants** registered via the new API as a dogfood demo. All five fillers spawn naturally only in the caves layer:
+  - `ttea_glowberry` — `glowberry` filler. +5 hp / +20 san / +20 hun. Deep-blue cup tint `(50, 90, 200)`.
+  - `ttea_slurper` — `slurper` filler. +15 hp / -10 san / +25 hun. Dark-purple cup tint `(70, 40, 90)`. MEAT foodtype.
+  - `ttea_mushtree` — `spore_medium` (green spore) filler. +3 hp / +25 san / +10 hun. Pale-green cup tint `(150, 210, 140)`.
+  - `ttea_bluemushroom` — `blue_cap` filler. +10 hp / 0 san / +15 hun. Sky-blue cup tint `(120, 170, 230)`.
+  - `ttea_greenmushroom` — `green_cap` filler. -5 hp / 0 san / +20 hun (mild poison flavour, mirrors the raw cap). Olive-green cup tint `(130, 150, 70)`.
+
+  Per-character DESCRIBE quotes for all five auto-generated through `tools/generate_character_quotes.py` (95 strings per language; 190 new quotes total).
+
+### Changed
+
+- **`modmain.lua` registry pattern** — the 20 originals are no longer declared in a static table; they are now `RegisterTeaVariant("ttea_meat", { ... })` calls just like the cave teas. Single code path means there is one place to fix bugs and the dogfood demo is real, not theoretical. Net behaviour is identical for the 20 existing variants: same prefab names, same filler IDs, same stats, same string keys, same recipe priority.
+- **`tools/generate_placeholders.py`** — `PLACEHOLDERS` list extended with the 5 cave teas (now 25 variant entries + 2 non-tea = 27 total).
+- **`tools/generate_character_quotes.py`** — `VARIANTS` list extended with the 5 cave teas. Output total: 950 strings (25 variants × 19 characters × 2 languages), up from 760.
+- **`scripts/prefabs/ttea_variants.lua` header comment** — softened "all 20 tea variants" to "every tea variant" since the registry is now data-driven and the count varies as cave teas (and any third-party API caller) extend it.
+
 ## [1.4.0] — 2026-05-14
 
 First post-scaffold release. Consolidates everything done since `v1.0.0` (the initial scaffold commit) into one git revision. No new functional change vs `1.3.1`; the bump is just so the commit-message version matches a tagged-release version cleanly.

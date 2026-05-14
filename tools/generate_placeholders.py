@@ -1,10 +1,13 @@
 """
-Generates 64x64 placeholder PNGs for the 20 tea variants + ttea_seed + wx78module_ttea.
+Generates 64x64 placeholder PNGs for every tea variant + ttea_seed + wx78module_ttea.
 Drop them into images/inventoryimages/ so autocompiler turns them into .tex/.xml.
 
 Each placeholder is a flat coloured square with a 1-2 letter label baked in.
 Replace with real artwork when ready and re-run tools/build_assets.py — the
 file paths stay the same.
+
+Mirror the TEA_VARIANTS registry in modmain.lua: 20 surface variants + 5
+cave-exclusive variants (registered via RegisterTeaVariant()).
 """
 from __future__ import annotations
 
@@ -43,6 +46,13 @@ PLACEHOLDERS = [
     ("ttea_kelp",         ( 60, 120,  90), "Kp"),
     ("ttea_mandrake",     (200, 230, 140), "Mn"),
     ("ttea_lichen",       (130, 140,  90), "Li"),
+
+    # Cave-exclusive variants (added in [Unreleased]; ingredients only spawn underground)
+    ("ttea_glowberry",     ( 50,  90, 200), "Gb"),
+    ("ttea_slurper",       ( 70,  40,  90), "Sl"),
+    ("ttea_mushtree",      (150, 210, 140), "Mt"),
+    ("ttea_bluemushroom",  (120, 170, 230), "Bm"),
+    ("ttea_greenmushroom", (130, 150,  70), "Gm"),
 
     # Non-tea placeholders
     ("ttea_seed",         (130, 110,  60), "S"),

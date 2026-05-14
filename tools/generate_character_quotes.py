@@ -1,8 +1,8 @@
 """
-Generate per-character DESCRIBE quotes for all 20 tea variants in both languages.
+Generate per-character DESCRIBE quotes for every tea variant in both languages.
 
 Output:
-    scripts/variant_quotes_en.lua    (English, 20 variants * 19 keys = 380 lines)
+    scripts/variant_quotes_en.lua    (English, N variants * 19 keys lines)
     scripts/variant_quotes_ru.lua    (Russian, same shape)
 
 Each file returns a table keyed by prefab name, each entry a sub-table keyed by
@@ -12,10 +12,12 @@ ApplyStrings runs.
 
 The voices are template-based — one signature line per character with a
 {filler} placeholder substituted per variant. That keeps each character
-recognisable (WX is robotic across all 20 brews, Wormwood greets every plant,
-Wortox hees-hees with every cup) without 720 hand-written sentences. Replace
-any line you want bespoke later — the file format is plain Lua, no codegen
-runtime dependency.
+recognisable (WX is robotic across every brew, Wormwood greets every plant,
+Wortox hees-hees with every cup) without hundreds of hand-written sentences.
+Replace any line you want bespoke later — the file format is plain Lua, no
+codegen runtime dependency.
+
+Variant list mirrors TEA_VARIANTS in modmain.lua: 20 surface + 5 cave-exclusive.
 """
 
 from __future__ import annotations
@@ -49,6 +51,13 @@ VARIANTS = [
     ("ttea_kelp",         "kelp",         "kelp",           "ламинария"),
     ("ttea_mandrake",     "mandrake",     "mandrake",       "мандрагора"),
     ("ttea_lichen",       "lichen",       "lichen",         "лишайник"),
+
+    # Cave-exclusive variants (added in [Unreleased])
+    ("ttea_glowberry",     "glowberry",    "glowberry",      "светоягода"),
+    ("ttea_slurper",       "slurper",      "slurper meat",   "мясо слизня"),
+    ("ttea_mushtree",      "spore_medium", "mushroom spore", "грибная спора"),
+    ("ttea_bluemushroom",  "blue_cap",     "blue mushroom",  "синий гриб"),
+    ("ttea_greenmushroom", "green_cap",    "green mushroom", "зелёный гриб"),
 ]
 
 # Character voice templates. Substitutions:
