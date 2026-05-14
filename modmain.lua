@@ -571,6 +571,152 @@ AddCookerRecipe("portablecookpot", basic_tea_recipe)
 -- block above. Test fn shape (`1 leaf + 2 filler + 1 twig`) lives there.
 
 -- ============================================================================
+-- Brewing FX — wisps of steam rise from the pot while a tea recipe cooks
+-- ============================================================================
+-- We piggy-back on the vanilla `slow_steam_fx1`..`slow_steam_fx5` prefabs that
+-- Klei uses for hot springs (see scripts/prefabs/hotspring.lua) — same
+-- aesthetic, no new art. Each tick picks one of the five anim variants at
+-- random and spawns it at the pot's position.
+--
+-- Detection rule: any product whose prefab name starts with "ttea" is one of
+-- ours (basic `ttea` + the 20 `ttea_<filler>` variants registered through
+-- TEA_VARIANTS). The check happens inside the periodic task itself, which
+-- self-cancels when stewer:IsCooking() becomes false — that covers every exit
+-- path (done, harvested, stop-on-fire, save/load, hammered) without needing
+-- to wrap each individual stewer callback.
+
+local SpawnPrefab = GLOBAL.SpawnPrefab
+
+local TEA_BREW_FX_PREFAB_BASE = "slow_steam_fx"  -- vanilla; suffix is 1..5
+local TEA_BREW_FX_VARIANTS    = 5
+local TEA_BREW_FX_PERIOD      = 0.6              -- seconds between wisps
+local TEA_BREW_FX_FIRST_DELAY = 0.2              -- shorter so feedback is instant
+
+-- Check that at least one variant of the chosen FX prefab exists in this DST
+-- build. If Klei renames or removes the family in a future patch the whole
+-- block silently no-ops instead of erroring on every brew.
+local function brew_fx_prefab_available()
+    local prefabs = GLOBAL.Prefabs
+    if prefabs == nil then return false end
+    for i = 1, TEA_BREW_FX_VARIANTS do
+        if prefabs[TEA_BREW_FX_PREFAB_BASE..i] ~= nil then
+            return true
+        end
+    end
+    return false
+end
+
+local TEA_BREW_FX_AVAILABLE = brew_fx_prefab_available()
+
+local function is_tea_product(product)
+    -- Matches "ttea" (basic) and "ttea_<anything>" (variants). Cheap string
+    -- prefix check — no table lookup needed.
+    return product ~= nil
+        and type(product) == "string"
+        and product:sub(1, 4) == "ttea"
+end
+
+local function spawn_one_brew_wisp(inst)
+    if not TEA_BREW_FX_AVAILABLE then return end
+    local stewer = inst.components.stewer
+    if stewer == nil or not stewer:IsCooking() or not is_tea_product(stewer.product) then
+        -- Cooking ended (done, harvested, fire-stopped) or the product is not
+        -- ours. Cancel so we don't keep ticking forever.
+        if inst._ttea_brew_fx_task ~= nil then
+            inst._ttea_brew_fx_task:Cancel()
+            inst._ttea_brew_fx_task = nil
+        end
+        return
+    end
+    local idx = math.random(TEA_BREW_FX_VARIANTS)
+    local fx_name = TEA_BREW_FX_PREFAB_BASE..idx
+    local ok, fx = GLOBAL.pcall(SpawnPrefab, fx_name)
+    if ok and fx ~= nil and fx.Transform ~= nil then
+        local x, y, z = inst.Transform:GetWorldPosition()
+        fx.Transform:SetPosition(x, y, z)
+    end
+end
+
+local function start_brew_fx(inst)
+    if not TEA_BREW_FX_AVAILABLE then return end
+    if inst._ttea_brew_fx_task ~= nil then
+        inst._ttea_brew_fx_task:Cancel()
+    end
+    -- One wisp right away (so the player gets immediate feedback that the pot
+    -- recognised a tea recipe), then keep ticking.
+    spawn_one_brew_wisp(inst)
+    inst._ttea_brew_fx_task = inst:DoPeriodicTask(TEA_BREW_FX_PERIOD, spawn_one_brew_wisp, TEA_BREW_FX_FIRST_DELAY)
+end
+
+local function stop_brew_fx(inst)
+    if inst._ttea_brew_fx_task ~= nil then
+        inst._ttea_brew_fx_task:Cancel()
+        inst._ttea_brew_fx_task = nil
+    end
+end
+
+local function maybe_start_brew_fx(inst)
+    -- Called from wrapped onstartcooking / oncontinuecooking. The stewer has
+    -- already set `product` by this point (see Stewer:StartCooking and
+    -- Stewer:OnLoad in components/stewer.lua), so the prefix check is valid.
+    local stewer = inst.components.stewer
+    if stewer ~= nil and is_tea_product(stewer.product) then
+        start_brew_fx(inst)
+    end
+end
+
+local function hook_cookpot_for_brew_fx(inst)
+    if not TEA_BREW_FX_AVAILABLE then return end
+    -- Master-sim only: SpawnPrefab on FX entities is networked and replicates
+    -- to clients automatically.
+    if not GLOBAL.TheWorld.ismastersim then return end
+
+    local stewer = inst.components.stewer
+    if stewer == nil then return end
+
+    local original_onstart    = stewer.onstartcooking
+    local original_oncontinue = stewer.oncontinuecooking
+    local original_ondone     = stewer.ondonecooking
+    local original_onharvest  = stewer.onharvest
+    local original_onspoil    = stewer.onspoil
+
+    stewer.onstartcooking = function(pot)
+        if original_onstart ~= nil then original_onstart(pot) end
+        maybe_start_brew_fx(pot)
+    end
+
+    stewer.oncontinuecooking = function(pot)
+        if original_oncontinue ~= nil then original_oncontinue(pot) end
+        maybe_start_brew_fx(pot)
+    end
+
+    stewer.ondonecooking = function(pot)
+        stop_brew_fx(pot)
+        if original_ondone ~= nil then original_ondone(pot) end
+    end
+
+    stewer.onharvest = function(pot)
+        stop_brew_fx(pot)
+        if original_onharvest ~= nil then original_onharvest(pot) end
+    end
+
+    stewer.onspoil = function(pot)
+        stop_brew_fx(pot)
+        if original_onspoil ~= nil then original_onspoil(pot) end
+    end
+
+    -- Belt and braces: also clean up if the entity is removed mid-cook (e.g.
+    -- the pot is hammered while brewing, or burns down). The periodic task
+    -- would self-cancel on the next tick anyway since IsCooking() becomes
+    -- false, but `onremove` is the proper hook.
+    inst:ListenForEvent("onremove", stop_brew_fx)
+end
+
+AddPrefabPostInit("cookpot",         hook_cookpot_for_brew_fx)
+AddPrefabPostInit("portablecookpot", hook_cookpot_for_brew_fx)
+AddPrefabPostInit("archive_cookpot", hook_cookpot_for_brew_fx)
+
+-- ============================================================================
 -- WX-78 integration — circuit module + brewing state
 -- ============================================================================
 

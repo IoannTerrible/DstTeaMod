@@ -16,6 +16,7 @@ Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   - `ttea_greenmushroom` — `green_cap` filler. -5 hp / 0 san / +20 hun (mild poison flavour, mirrors the raw cap). Olive-green cup tint `(130, 150, 70)`.
 
   Per-character DESCRIBE quotes for all five auto-generated through `tools/generate_character_quotes.py` (95 strings per language; 190 new quotes total).
+- **Brewing FX in the cook pot** — wisps of steam now rise from `cookpot`, `portablecookpot`, and `archive_cookpot` while a tea recipe (basic `ttea` or any of the 25 variants) is brewing. Reuses Klei's vanilla `slow_steam_fx1`..`slow_steam_fx5` family (the same five anim variants the Hot Spring uses), so no new art ships in this change. Implementation hooks `AddPrefabPostInit` on each pot, wraps the `stewer` component's `onstartcooking` / `oncontinuecooking` (start the FX) and `ondonecooking` / `onharvest` / `onspoil` (stop it), and runs a `DoPeriodicTask` every 0.6s that picks one of the five wisp prefabs at random and SpawnPrefab's it at the pot's transform. The task self-cancels the moment `stewer:IsCooking()` flips false, so save/load mid-cook, hammering the pot, fire-stop, and any unhandled exit path all clean up correctly. Defensive: if Klei renames or removes the `slow_steam_fx*` family in a future patch, the whole block silently no-ops via a `GLOBAL.Prefabs[fx_name]` existence check at load time and a `pcall(SpawnPrefab, ...)` per spawn.
 
 ### Changed
 
