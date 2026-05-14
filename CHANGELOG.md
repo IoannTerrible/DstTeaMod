@@ -5,6 +5,10 @@ Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.5.0] — 2026-05-14
+
+Five parallel feature branches merged in one go: cave teas + public registration API, mod options panel, scrapbook entries, brewing FX, and four new locales. Three follow-up fixes for merge artefacts the headless tester surfaced (`make_variant_test` missing `end`, `GetModConfigData` mod-env shim, `pcall` whitelist gate). Final tester run confirms 30 prefabs register cleanly across all subsystems.
+
 ### Added
 
 - **Public registration API** — `GLOBAL.TTeaMod.RegisterTeaVariant(prefab_name, def)` exposes the same code path the built-in 25 teas now use. Other mods can drop a row into our registry and get the prefab factory pickup, both-language strings (NAMES + RECIPE_DESC + GENERIC DESCRIBE stub), atlas + image asset injection, and the `cookpot`/`portablecookpot` recipe registration at priority 101. Function is idempotent (silently no-ops on a name collision) and validates inputs. Header comment block in `modmain.lua` documents the call shape, the four side effects, and the load-order limitation: third-party mods cannot register a brand-new prefab through this API because Klei's mod loader walks `PrefabFiles` once at our modmain load, before any third-party modmain runs. The API is for tea VARIANT registration on top of our existing `ttea_variants.lua` factory; mods wanting a fundamentally different prefab follow the standard Klei pattern and call only the strings/recipe pieces they need.
@@ -47,6 +51,12 @@ Format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Korean**: filler stored in dictionary form. Templates avoid the `이/가`, `을/를`, `와/과` postpositions that depend on the noun's final-syllable jongseong; almost all sentences glue the filler directly to `차` (tea) which takes no particle. The fallback `(으)로` form in the per-prefab GENERIC stub handles either ending and is overridden by the rich quote files at load time.
 - **Simplified Chinese**: no inflection. Fillers snap directly against `茶`. WX-78's "ALL CAPS" voice is approximated with the bracketed `分析:` (analysis) label since `string.upper()` on Han characters is a no-op.
 - **Voice consistency across locales**: WX-78 keeps the `分析:` / `ANÁLISIS:` / `ANÁLISE:` / `분석:` analysis label, Wormwood greets every plant filler, Wortox does `嘻嘻` / `ji ji` / `히히`, Wes is silent (`...`), Walter dispenses survival tips. Brand strings like `Camellia sinensis` and `Florp!` are kept untranslated where they're proper nouns / character vocalisations.
+
+### Fixed (post-merge plumbing)
+
+- **`make_variant_test` missing `end`** — the cave-teas/i18n manual merge dropped one `end` between `return true` (closing the inner anonymous test fn) and the next `local STRINGS_ZH = {`. Caught by the headless tester at `modmain.lua:409`. One-line fix in commit `432a00a`.
+- **`GetConfig` calling `GLOBAL.GetModConfigData(name)`** — the lower-level form asserts on the missing 2nd `modname` argument. Klei's mod-env exposes `GetModConfigData` (no `GLOBAL.` prefix) with `modname` already bound. Tester surfaced this at `modmain.lua:15`; one-line drop of the `GLOBAL.` prefix in commit `ef4bba7` fixes it. Same pattern applies to `pcall` (also not on the mod-env whitelist; pinned via `local pcall = GLOBAL.pcall` in v1.3.1).
+- **Quote file drift** — after merging the cave-teas registry refactor with the i18n column extension, `tools/generate_character_quotes.py` had 25 variants × 8 columns. Re-ran the generator to refresh all six `scripts/variant_quotes_<lang>.lua` files; output is now 2850 strings (25 variants × 19 characters × 6 languages) up from 760 (pre-cave) / 760 (pre-i18n) / 950 (post-cave only).
 
 ## [1.4.0] — 2026-05-14
 
@@ -185,6 +195,7 @@ Initial release. Adds one new item, one new crock-pot dish, two recipes.
 - **No Workshop publish pipeline** — mod is local-only this release. The `product` branch exists for a future `steamcmd workshop_build_item` workflow.
 - **English strings only** — `STRINGS.NAMES.TTEA_LEAF` and `STRINGS.NAMES.TTEA` are not localised.
 
+[1.5.0]: https://github.com/TechTeaStudio/DstTeaMod/releases/tag/v1.5.0
 [1.4.0]: https://github.com/TechTeaStudio/DstTeaMod/releases/tag/v1.4.0
 [1.3.1]: https://github.com/TechTeaStudio/DstTeaMod/releases/tag/v1.3.1
 [1.3.0]: https://github.com/TechTeaStudio/DstTeaMod/releases/tag/v1.3.0

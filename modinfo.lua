@@ -16,10 +16,10 @@ WX-78: craft the Tea Circuit (4 leaves + 1 transistor at the Science Machine) or
 
 Compatible with Warly's portable crock pot. English and Russian. Per-character flavour lines for the leaf and the basic tea.
 
-v1.4.0]]
+v1.5.0]]
 
 author = "TechTeaStudio"
-version = "1.4.0"
+version = "1.5.0"
 forumthread = ""
 
 api_version = 10
